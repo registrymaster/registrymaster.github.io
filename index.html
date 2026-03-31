@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+<meta name="apple-mobile-web-app-title" content="Capilla"/>
+<meta name="theme-color" content="#1A1814"/>
+<title>Capilla — Asistencia</title>
+<link rel="manifest" href="manifest.json"/>
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --bg:#F7F5F0; --surface:#fff; --surface2:#F0EDE6; --surface3:#E8E4DC;
+  --border:rgba(0,0,0,.08); --border2:rgba(0,0,0,.14);
+  --text:#1A1814; --text2:#6B6760; --text3:#A8A49E;
+  --green:#3B6D11; --gbg:#EAF3DE;
+  --red:#A32D2D;   --rbg:#FCEBEB;
+  --amber:#7A4A08; --abg:#FDF0D8;
+  --blue:#0E4F8A;  --bbg:#E3EEF9;
+  --purple:#3C3489;--pbg:#EEEDFE;
+  --soprano:#0E4F8A; --sbg:#E3EEF9;
+  --contralto:#7A4A08; --cbg:#FDF0D8;
+  --tenor:#3B6D11; --tebg:#EAF3DE;
+  --bajo:#3C3489; --bajobg:#EEEDFE;
+  --inst:#5F5E5A; --instbg:#F0EDE6;
+  --r:10px; --rlg:16px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bot: env(safe-area-inset-bottom, 0px);
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#111010; --surface:#1C1B1A; --surface2:#252422; --surface3:#2E2C2A;
+    --border:rgba(255,255,255,.08); --border2:rgba(255,255,255,.14);
+    --text:#F0EDE6; --text2:#9A9690; --text3:#5F5C58;
+    --green:#7CC13A; --gbg:#1A2E0A;
+    --red:#E57373;   --rbg:#2E1010;
+    --amber:#E0A030; --abg:#2E1E06;
+    --blue:#5BA3E0;  --bbg:#0A1E30;
+    --purple:#9D97E8;--pbg:#140F30;
+  }
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);overflow:hidden;}
+
+/* ── LAYOUT ── */
+.app{display:flex;flex-direction:column;height:100%;padding-top:var(--safe-top);}
+.app-header{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-shrink:0;}
+.app-title{font-family:'Lora',serif;font-size:18px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.header-actions{display:flex;gap:8px;flex-shrink:0;}
+.icon-btn{width:36px;height:36px;border-radius:50%;border:1px solid var(--border2);background:var(--surface);color:var(--text2);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;transition:background .15s;}
+.icon-btn:hover{background:var(--surface2);}
+.content{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 14px calc(80px + var(--safe-bot));}
+
+/* ── BOTTOM NAV ── */
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--border);display:flex;padding-bottom:var(--safe-bot);z-index:50;flex-shrink:0;}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;padding:10px 4px 8px;cursor:pointer;gap:4px;color:var(--text3);font-size:10px;font-weight:500;transition:color .15s;border:none;background:none;}
+.nav-item.active{color:var(--text);}
+.nav-icon{font-size:20px;line-height:1;}
+
+/* ── MODALS / SHEETS ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;display:flex;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity .2s;}
+.modal-overlay.open{opacity:1;pointer-events:all;}
+.modal-sheet{background:var(--surface);border-radius:var(--rlg) var(--rlg) 0 0;width:100%;max-height:90vh;overflow-y:auto;padding:0 0 calc(24px + var(--safe-bot));transform:translateY(100%);transition:transform .25s cubic-bezier(.32,.72,0,1);}
+.modal-overlay.open .modal-sheet{transform:translateY(0);}
+.modal-handle{width:36px;height:4px;background:var(--border2);border-radius:2px;margin:12px auto 16px;}
+.modal-title{font-family:'Lora',serif;font-size:17px;font-weight:600;padding:0 18px 14px;border-bottom:1px solid var(--border);}
+.modal-body{padding:16px 18px;}
+
+/* ── SETUP SCREEN ── */
+.setup-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:60vh;text-align:center;padding:24px;}
+.setup-icon{font-size:52px;margin-bottom:20px;}
+.setup-title{font-family:'Lora',serif;font-size:22px;font-weight:600;margin-bottom:8px;}
+.setup-desc{font-size:14px;color:var(--text2);line-height:1.6;max-width:320px;margin-bottom:28px;}
+
+/* ── FORMS ── */
+.form-group{margin-bottom:16px;}
+.form-label{font-size:11px;font-weight:500;color:var(--text2);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;display:block;}
+.form-input{width:100%;padding:11px 13px;border:1px solid var(--border2);border-radius:var(--r);background:var(--surface2);color:var(--text);font-size:14px;font-family:'DM Sans',sans-serif;outline:none;transition:border .15s;}
+.form-input:focus{border-color:var(--text);}
+.form-hint{font-size:11px;color:var(--text3);margin-top:5px;line-height:1.5;}
+
+/* ── BUTTONS ── */
+.btn{padding:11px 20px;border:1px solid var(--border2);border-radius:var(--r);background:var(--surface);color:var(--text);font-size:14px;font-family:'DM Sans',sans-serif;cursor:pointer;transition:background .15s;display:inline-flex;align-items:center;gap:6px;}
+.btn:hover{background:var(--surface2);}
+.btn-primary{background:var(--text);color:var(--bg);border-color:var(--text);}
+.btn-primary:hover{opacity:.88;}
+.btn-block{width:100%;justify-content:center;}
+.btn-sm{padding:7px 13px;font-size:13px;}
+.btn-danger{border-color:var(--red);color:var(--red);}
+
+/* ── CARDS / KPIs ── */
+.kpi-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:20px;}
+.kpi-grid.cols3{grid-template-columns:repeat(3,1fr);}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--rlg);padding:14px 12px;}
+.kpi-lbl{font-size:10px;font-weight:500;color:var(--text2);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;}
+.kpi-val{font-size:26px;font-weight:300;font-family:'Lora',serif;line-height:1;}
+.kpi-sub{font-size:10px;color:var(--text3);margin-top:4px;}
+.kpi.g .kpi-val{color:var(--green);} .kpi.r .kpi-val{color:var(--red);}
+.kpi.a .kpi-val{color:var(--amber);} .kpi.b .kpi-val{color:var(--blue);}
+
+/* ── SECTION ── */
+.sec-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+.sec-title{font-family:'Lora',serif;font-size:15px;font-weight:600;}
+.sec-count{font-size:12px;color:var(--text2);}
+
+/* ── CHART CARD ── */
+.chart-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--rlg);padding:16px;margin-bottom:16px;}
+.card-title{font-size:11px;font-weight:500;color:var(--text2);text-transform:uppercase;letter-spacing:.05em;margin-bottom:12px;}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;}
+.legend span{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--text2);}
+.ldot{width:8px;height:8px;border-radius:2px;display:inline-block;}
+
+/* ── TABLE ── */
+.table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--rlg);overflow:hidden;margin-bottom:16px;overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+thead th{background:var(--surface2);padding:9px 12px;text-align:left;font-weight:500;font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid var(--border);white-space:nowrap;}
+tbody td{padding:9px 12px;border-bottom:1px solid var(--border);color:var(--text);vertical-align:middle;}
+tbody tr:last-child td{border-bottom:none;}
+
+/* ── BADGES ── */
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500;}
+.b-si{background:var(--gbg);color:var(--green);}
+.b-no{background:var(--rbg);color:var(--red);}
+.b-dud{background:var(--abg);color:var(--amber);}
+.b-bus{background:var(--bbg);color:var(--blue);}
+.b-coche{background:var(--pbg);color:var(--purple);}
+
+/* ── MEMBER CARDS ── */
+.mcard{background:var(--surface);border:1px solid var(--border);border-radius:var(--rlg);padding:14px;margin-bottom:12px;}
+.mhdr{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+.ava{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:500;flex-shrink:0;}
+.mname{font-size:14px;font-weight:500;line-height:1.2;}
+.mcuerda-badge{font-size:10px;margin-top:3px;}
+.mstats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px;}
+.ms{text-align:center;padding:6px 3px;border-radius:8px;}
+.ms-v{font-size:16px;font-weight:300;font-family:'Lora',serif;}
+.ms-l{font-size:9px;color:var(--text2);margin-top:1px;}
+.ms.g{background:var(--gbg);} .ms.g .ms-v{color:var(--green);}
+.ms.r{background:var(--rbg);} .ms.r .ms-v{color:var(--red);}
+.ms.a{background:var(--surface2);} .ms.a .ms-v{color:var(--text2);}
+.pct-bar{height:3px;background:var(--surface2);border-radius:3px;margin-bottom:8px;overflow:hidden;}
+.pct-fill{height:100%;border-radius:3px;}
+.ev-list{border-top:1px solid var(--border);padding-top:8px;}
+.ev-row{display:flex;justify-content:space-between;align-items:center;padding:3px 0;}
+.ev-row-name{font-size:11px;color:var(--text2);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-right:8px;}
+
+/* ── BOOKS LIST ── */
+.book-item{background:var(--surface);border:1px solid var(--border);border-radius:var(--rlg);padding:14px 16px;margin-bottom:10px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:background .15s;}
+.book-item:hover,.book-item.active-book{background:var(--surface2);}
+.book-item.active-book{border-color:var(--text);}
+.book-dot{width:10px;height:10px;border-radius:50%;background:var(--text3);flex-shrink:0;}
+.book-item.active-book .book-dot{background:var(--green);}
+.book-info{flex:1;min-width:0;}
+.book-name{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.book-id{font-size:11px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.book-del{font-size:18px;color:var(--text3);padding:4px;flex-shrink:0;}
+
+/* ── CUERDA CARDS ── */
+.cuerda-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--rlg);padding:14px;margin-bottom:12px;}
+.cuerda-name{font-family:'Lora',serif;font-size:16px;font-weight:600;margin-bottom:10px;}
+.cuerda-stat{display:flex;justify-content:space-between;font-size:13px;padding:3px 0;}
+.cbar-bg{height:5px;background:var(--surface2);border-radius:3px;margin-top:8px;overflow:hidden;}
+.cbar-fill{height:100%;border-radius:3px;}
+
+/* ── FILTERS ── */
+.filter-row{display:flex;gap:8px;margin-bottom:14px;overflow-x:auto;padding-bottom:4px;}
+.filter-row select,.filter-row input{flex-shrink:0;font-size:13px;padding:7px 10px;border:1px solid var(--border2);border-radius:var(--r);background:var(--surface);color:var(--text);font-family:'DM Sans',sans-serif;max-width:160px;}
+.search-input{width:100%;padding:10px 14px;border:1px solid var(--border2);border-radius:var(--r);background:var(--surface);color:var(--text);font-size:14px;font-family:'DM Sans',sans-serif;margin-bottom:14px;outline:none;}
+.search-input:focus{border-color:var(--text);}
+
+/* ── LOADING / ERROR ── */
+.loading-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;gap:14px;}
+.spinner{width:28px;height:28px;border:2px solid var(--border2);border-top-color:var(--text);border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loading-text{font-size:13px;color:var(--text2);}
+.error-box{background:var(--rbg);border:1px solid rgba(163,45,45,.2);border-radius:var(--rlg);padding:14px;color:var(--red);font-size:13px;line-height:1.6;margin-bottom:16px;}
+.error-box strong{display:block;margin-bottom:4px;}
+
+/* ── DIVIDER ── */
+.divider{height:1px;background:var(--border);margin:16px 0;}
+
+/* ── INSTALL BANNER ── */
+.install-banner{background:var(--surface);border:1px solid var(--border);border-radius:var(--rlg);padding:14px;margin-bottom:16px;display:flex;align-items:center;gap:12px;}
+.install-banner-text{flex:1;font-size:13px;color:var(--text2);line-height:1.5;}
+.install-banner-text strong{color:var(--text);display:block;font-size:14px;margin-bottom:2px;}
+
+/* ── BOOK YEAR TAG ── */
+.year-tag{display:inline-block;background:var(--surface2);border-radius:6px;font-size:11px;color:var(--text2);padding:2px 7px;margin-left:6px;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <div class="app-header">
+    <div class="app-title" id="app-title">Capilla</div>
+    <div class="header-actions">
+      <button class="icon-btn" onclick="openModal('modal-books')" title="Cambiar libro">📚</button>
+      <button class="icon-btn" onclick="openModal('modal-settings')" title="Ajustes">⚙️</button>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content" id="content">
+    <div class="loading-wrap" id="loading" style="display:none;">
+      <div class="spinner"></div>
+      <div class="loading-text" id="loading-text">Cargando datos...</div>
+    </div>
+    <div id="error-area"></div>
+    <div id="view-resumen" style="display:none;"></div>
+    <div id="view-participantes" style="display:none;"></div>
+    <div id="view-miembros" style="display:none;"></div>
+    <div id="view-cuerdas" style="display:none;"></div>
+    <div id="view-setup"></div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav" id="bottom-nav" style="display:none;">
+    <button class="nav-item active" onclick="setView('resumen',this)" data-view="resumen">
+      <span class="nav-icon">📊</span>Resumen
+    </button>
+    <button class="nav-item" onclick="setView('participantes',this)" data-view="participantes">
+      <span class="nav-icon">👥</span>Personas
+    </button>
+    <button class="nav-item" onclick="setView('miembros',this)" data-view="miembros">
+      <span class="nav-icon">🎵</span>Miembros
+    </button>
+    <button class="nav-item" onclick="setView('cuerdas',this)" data-view="cuerdas">
+      <span class="nav-icon">🎼</span>Cuerdas
+    </button>
+  </nav>
+</div>
+
+<!-- ══ MODAL: LIBROS ══ -->
+<div class="modal-overlay" id="modal-books" onclick="closeModalOutside(event,'modal-books')">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Libros de eventos</div>
+    <div class="modal-body">
+      <div id="books-list"></div>
+      <button class="btn btn-block" onclick="openModal('modal-add-book')">+ Añadir libro</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: AÑADIR LIBRO ══ -->
+<div class="modal-overlay" id="modal-add-book" onclick="closeModalOutside(event,'modal-add-book')">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Añadir libro de eventos</div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Nombre del libro (ej: Capilla 2024)</label>
+        <input class="form-input" id="new-book-name" type="text" placeholder="Capilla 2025" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">ID del Google Sheet</label>
+        <input class="form-input" id="new-book-id" type="text" placeholder="18EC6w18msNG4Eq5s59ti..." />
+        <div class="form-hint">En la URL del Sheet: docs.google.com/spreadsheets/d/<strong>[ESTE TROZO]</strong>/edit</div>
+      </div>
+      <button class="btn btn-primary btn-block" onclick="addBook()">Añadir libro</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: AJUSTES ══ -->
+<div class="modal-overlay" id="modal-settings" onclick="closeModalOutside(event,'modal-settings')">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Ajustes</div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">API Key de Google Sheets</label>
+        <input class="form-input" id="cfg-apikey" type="password" placeholder="AIzaSy..." autocomplete="off"/>
+        <div class="form-hint">Se guarda solo en este dispositivo, nunca en ningún servidor. Puedes obtenerla en <strong>Google Cloud Console → APIs → Credenciales</strong>.</div>
+      </div>
+      <button class="btn btn-primary btn-block" onclick="saveSettings()" style="margin-bottom:12px;">Guardar</button>
+      <div class="divider"></div>
+      <div style="font-size:12px;color:var(--text3);line-height:1.6;">
+        <strong style="color:var(--text2);display:block;margin-bottom:4px;">Privacidad</strong>
+        La API Key y los IDs de los Sheets se almacenan únicamente en el almacenamiento local de este dispositivo (localStorage). No se envían a ningún servidor externo salvo a la API de Google para leer los datos.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: FILTROS RESUMEN ══ -->
+<div class="modal-overlay" id="modal-filter-resumen" onclick="closeModalOutside(event,'modal-filter-resumen')">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Filtrar resumen</div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Evento</label>
+        <select class="form-input" id="fev" onchange="renderResumen()"><option value="all">Todos los eventos</option></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Cuerda</label>
+        <select class="form-input" id="fcuerda" onchange="renderResumen()"><option value="all">Todas las cuerdas</option></select>
+      </div>
+      <button class="btn btn-primary btn-block" onclick="closeModal('modal-filter-resumen')">Aplicar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+//  ESTADO GLOBAL
+// ══════════════════════════════════════════════
+const BASE = 'https://sheets.googleapis.com/v4/spreadsheets/';
+let API_KEY = '';
+let books = [];       // [{id, name}]
+let activeBookIdx = 0;
+let allRows = [];
+let eventos = [];
+let miembros = {};
+let cuerdas = [];
+let chartA = null, chartT = null, chartCu = null;
+let currentView = 'resumen';
+
+const CCOLORS = {
+  'Soprano':'#0E4F8A','Contralto':'#7A4A08',
+  'Tenor':'#3B6D11','Bajo':'#3C3489','Instrumentos':'#5F5E5A'
+};
+const CBGS = {
+  'Soprano':'#E3EEF9','Contralto':'#FDF0D8',
+  'Tenor':'#EAF3DE','Bajo':'#EEEDFE','Instrumentos':'#F0EDE6'
+};
+
+// ══════════════════════════════════════════════
+//  PERSISTENCIA
+// ══════════════════════════════════════════════
+function loadConfig() {
+  try {
+    API_KEY = localStorage.getItem('capilla_apikey') || '';
+    books   = JSON.parse(localStorage.getItem('capilla_books') || '[]');
+    activeBookIdx = parseInt(localStorage.getItem('capilla_active') || '0');
+    if (activeBookIdx >= books.length) activeBookIdx = 0;
+  } catch(e) { books = []; }
+}
+function saveConfig() {
+  localStorage.setItem('capilla_apikey', API_KEY);
+  localStorage.setItem('capilla_books', JSON.stringify(books));
+  localStorage.setItem('capilla_active', activeBookIdx);
+}
+
+// ══════════════════════════════════════════════
+//  MODALES
+// ══════════════════════════════════════════════
+function openModal(id) {
+  if (id === 'modal-settings') {
+    document.getElementById('cfg-apikey').value = API_KEY;
+  }
+  if (id === 'modal-books') renderBooksList();
+  document.getElementById(id).classList.add('open');
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+function closeModalOutside(e, id) {
+  if (e.target === document.getElementById(id)) closeModal(id);
+}
+
+// ══════════════════════════════════════════════
+//  AJUSTES
+// ══════════════════════════════════════════════
+function saveSettings() {
+  API_KEY = document.getElementById('cfg-apikey').value.trim();
+  saveConfig();
+  closeModal('modal-settings');
+  if (books.length > 0 && API_KEY) init();
+}
+
+// ══════════════════════════════════════════════
+//  LIBROS
+// ══════════════════════════════════════════════
+function renderBooksList() {
+  const el = document.getElementById('books-list');
+  if (!books.length) {
+    el.innerHTML = '<div style="text-align:center;color:var(--text3);font-size:13px;padding:20px 0;">No hay libros añadidos</div>';
+    return;
+  }
+  el.innerHTML = books.map((b,i) => `
+    <div class="book-item ${i===activeBookIdx?'active-book':''}" onclick="selectBook(${i})">
+      <div class="book-dot"></div>
+      <div class="book-info">
+        <div class="book-name">${b.name}</div>
+        <div class="book-id">${b.id}</div>
+      </div>
+      <span class="book-del" onclick="deleteBook(event,${i})">✕</span>
+    </div>
+  `).join('');
+}
+function selectBook(i) {
+  activeBookIdx = i;
+  saveConfig();
+  closeModal('modal-books');
+  init();
+}
+function deleteBook(e, i) {
+  e.stopPropagation();
+  if (!confirm(`¿Eliminar "${books[i].name}"?`)) return;
+  books.splice(i, 1);
+  if (activeBookIdx >= books.length) activeBookIdx = Math.max(0, books.length-1);
+  saveConfig();
+  renderBooksList();
+  if (books.length === 0) showSetup();
+}
+function addBook() {
+  const name = document.getElementById('new-book-name').value.trim();
+  const id   = document.getElementById('new-book-id').value.trim();
+  if (!name || !id) { alert('Rellena nombre e ID del Sheet.'); return; }
+  // Extraer ID si pegaron URL completa
+  const m = id.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+  const sheetId = m ? m[1] : id;
+  books.push({ name, id: sheetId });
+  activeBookIdx = books.length - 1;
+  saveConfig();
+  document.getElementById('new-book-name').value = '';
+  document.getElementById('new-book-id').value = '';
+  closeModal('modal-add-book');
+  closeModal('modal-books');
+  init();
+}
+
+// ══════════════════════════════════════════════
+//  SETUP SCREEN
+// ══════════════════════════════════════════════
+function showSetup() {
+  document.getElementById('bottom-nav').style.display = 'none';
+  document.getElementById('loading').style.display = 'none';
+  ['resumen','participantes','miembros','cuerdas'].forEach(v =>
+    document.getElementById('view-'+v).style.display = 'none'
+  );
+  const hasKey = !!API_KEY;
+  document.getElementById('view-setup').innerHTML = `
+    <div class="setup-screen">
+      <div class="setup-icon">🎵</div>
+      <div class="setup-title">Capilla — Asistencia</div>
+      <div class="setup-desc">
+        ${!hasKey
+          ? 'Para empezar necesitas configurar tu API Key de Google Sheets.'
+          : 'Añade el primer libro de eventos para ver el dashboard.'}
+      </div>
+      ${!hasKey
+        ? `<button class="btn btn-primary" onclick="openModal('modal-settings')">⚙ Configurar API Key</button>`
+        : `<button class="btn btn-primary" onclick="openModal('modal-add-book')">+ Añadir libro</button>`
+      }
+    </div>
+  `;
+}
+
+// ══════════════════════════════════════════════
+//  NAVEGACIÓN
+// ══════════════════════════════════════════════
+function setView(name, el) {
+  currentView = name;
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  if (el) el.classList.add('active');
+  ['resumen','participantes','miembros','cuerdas'].forEach(v =>
+    document.getElementById('view-'+v).style.display = v===name ? '' : 'none'
+  );
+}
+
+// ══════════════════════════════════════════════
+//  API
+// ══════════════════════════════════════════════
+async function apiFetch(url) {
+  const r = await fetch(url);
+  if (!r.ok) { const e = await r.json(); throw new Error(e.error?.message || 'Error '+r.status); }
+  return r.json();
+}
+
+// ══════════════════════════════════════════════
+//  CARGA DE DATOS
+// ══════════════════════════════════════════════
+async function init() {
+  if (!API_KEY) { showSetup(); return; }
+  if (!books.length) { showSetup(); return; }
+
+  const book = books[activeBookIdx];
+  document.getElementById('view-setup').innerHTML = '';
+  document.getElementById('error-area').innerHTML = '';
+  document.getElementById('loading').style.display = 'flex';
+  document.getElementById('bottom-nav').style.display = 'none';
+  ['resumen','participantes','miembros','cuerdas'].forEach(v =>
+    document.getElementById('view-'+v).style.display = 'none'
+  );
+
+  try {
+    document.getElementById('loading-text').textContent = 'Conectando con Google Sheets...';
+    const meta = await apiFetch(`${BASE}${book.id}?key=${API_KEY}&fields=properties.title,sheets.properties.title`);
+    const allSheets = meta.sheets.map(s => s.properties.title);
+    const eventSheets = allSheets.filter(n => /^\d/.test(n));
+
+    document.getElementById('app-title').textContent = book.name;
+
+    if (!eventSheets.length) throw new Error('No hay hojas de eventos (deben empezar por número o fecha).');
+
+    allRows = [];
+    const memberSet = {};
+
+    for (const sh of eventSheets) {
+      document.getElementById('loading-text').textContent = `Cargando: ${sh}`;
+      const enc = encodeURIComponent(sh);
+      let data;
+      try { data = await apiFetch(`${BASE}${book.id}/values/${enc}!A:I?key=${API_KEY}`); }
+      catch(e) { console.warn('Hoja omitida:', sh); continue; }
+      const rows = data.values || [];
+      if (rows.length < 2) continue;
+
+      const hdr = rows[0].map(h => (h||'').trim().toLowerCase());
+      let iTs = hdr.findIndex(h => h.includes('marca') || h.includes('timestamp'));
+      let iNc = hdr.findIndex(h => h.includes('completo') || h === 'nombre');
+      let iCu = hdr.findIndex(h => h.includes('cuerda') || h.includes('voz') || h.includes('grupo'));
+      let iAs = hdr.findIndex(h => h.includes('asistencia') || h.includes('puedo'));
+      let iTr = hdr.findIndex(h => h.includes('transporte') || h.includes('transp'));
+      if (iTs < 0) iTs = 0;
+      if (iNc < 0) iNc = 2;
+      if (iCu < 0) iCu = 6;
+      if (iAs < 0) iAs = 7;
+      if (iTr < 0) iTr = 8;
+      const get = (r,i) => (i>=0 && i<r.length) ? (r[i]||'').trim() : '';
+
+      for (let i = 1; i < rows.length; i++) {
+        const r = rows[i];
+        const nombre = get(r, iNc);
+        const cuerda = get(r, iCu);
+        const as = normAs(get(r, iAs));
+        const tr = get(r, iTr);
+        const ts = get(r, iTs);
+        if (!nombre || nombre.toLowerCase().includes('no existe') || nombre.toLowerCase().startsWith('el email')) continue;
+        const key = nombre.toLowerCase().trim();
+        if (!memberSet[key]) memberSet[key] = { nombre, cuerda: cuerda||'—' };
+        else if ((!memberSet[key].cuerda || memberSet[key].cuerda==='—') && cuerda) memberSet[key].cuerda = cuerda;
+        allRows.push({ evento:sh, nombre, cuerda:cuerda||memberSet[key].cuerda||'—', asistencia:as, transporte:tr, fecha:ts, key });
+      }
+    }
+
+    eventos = eventSheets;
+    cuerdas = [...new Set(allRows.map(r=>r.cuerda).filter(c=>c&&c!=='—'))].sort();
+    buildMiembros(Object.values(memberSet));
+    fillSelects();
+
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('bottom-nav').style.display = 'flex';
+    setView(currentView, document.querySelector(`.nav-item[data-view="${currentView}"]`));
+    renderAll();
+
+  } catch(e) {
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('view-setup').innerHTML = '';
+    document.getElementById('error-area').innerHTML = `
+      <div class="error-box">
+        <strong>Error al cargar datos</strong>
+        ${e.message}<br><br>
+        • Verifica que el Sheet está compartido como "Cualquier persona con el enlace puede ver"<br>
+        • Verifica que la API Key es correcta (⚙️ Ajustes)<br>
+        • Verifica que la Google Sheets API está habilitada en Google Cloud
+      </div>
+      <button class="btn btn-block" onclick="init()">Reintentar</button>
+    `;
+  }
+}
+
+// ══════════════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════════════
+function normAs(a) {
+  if (!a) return 'nr';
+  const v = a.toLowerCase();
+  if (v.includes('sí')||v.includes('si')) return 'si';
+  if (v.includes('no')) return 'no';
+  if (v.includes('dud')) return 'dud';
+  return 'nr';
+}
+function labelAs(c) { return {si:'Sí puedo',no:'No puedo',dud:'Dudoso',nr:'Sin resp.'}[c]||c; }
+function badgeAs(c) {
+  if (c==='nr') return `<span style="font-size:11px;color:var(--text3)">—</span>`;
+  return `<span class="badge b-${c}">${labelAs(c)}</span>`;
+}
+function badgeTr(t) {
+  if (!t) return `<span style="font-size:11px;color:var(--text3)">—</span>`;
+  return `<span class="badge ${t==='Bus'?'b-bus':'b-coche'}">${t}</span>`;
+}
+function badgeCuerda(c) {
+  const col = CCOLORS[c]||'#5F5E5A', bg = CBGS[c]||'#F0EDE6';
+  return `<span class="badge" style="background:${bg};color:${col}">${c||'—'}</span>`;
+}
+function buildMiembros(known) {
+  miembros = {};
+  known.forEach(m => {
+    miembros[m.nombre.toLowerCase().trim()] = {nombre:m.nombre,cuerda:m.cuerda,si:0,no:0,dud:0,nr:0,eventos:{}};
+  });
+  allRows.forEach(r => {
+    const m = miembros[r.key]; if (!m) return;
+    if (r.asistencia==='si') m.si++;
+    else if (r.asistencia==='no') m.no++;
+    else if (r.asistencia==='dud') m.dud++;
+    else m.nr++;
+    if (!m.eventos[r.evento] || r.asistencia!=='nr') m.eventos[r.evento] = r.asistencia;
+  });
+  eventos.forEach(ev => {
+    Object.values(miembros).forEach(m => { if (!m.eventos[ev]) { m.eventos[ev]='nr'; m.nr++; } });
+  });
+}
+function fillSelects() {
+  const evOpts = '<option value="all">Todos los eventos</option>'+eventos.map(e=>`<option value="${e}">${e}</option>`).join('');
+  const cuOpts = '<option value="all">Todas las cuerdas</option>'+cuerdas.map(c=>`<option value="${c}">${c}</option>`).join('');
+  ['fev','fev-p','fev-c'].forEach(id=>{ const el=document.getElementById(id); if(el) el.innerHTML=evOpts; });
+  ['fcuerda','fcuerda-p','fcuerda-m'].forEach(id=>{ const el=document.getElementById(id); if(el) el.innerHTML=cuOpts; });
+}
+function getRows(evId, cuId) {
+  let r = allRows;
+  if (evId&&evId!=='all') r=r.filter(x=>x.evento===evId);
+  if (cuId&&cuId!=='all') r=r.filter(x=>x.cuerda===cuId);
+  return r;
+}
+
+// ══════════════════════════════════════════════
+//  RENDER ALL
+// ══════════════════════════════════════════════
+function renderAll() {
+  renderResumen();
+  renderParticipantes();
+  renderMiembros();
+  renderCuerdas();
+}
+
+// ══════════════════════════════════════════════
+//  RESUMEN
+// ══════════════════════════════════════════════
+function renderResumen() {
+  const ev = (document.getElementById('fev')||{}).value||'all';
+  const cu = (document.getElementById('fcuerda')||{}).value||'all';
+  const data = getRows(ev, cu);
+  const si=data.filter(r=>r.asistencia==='si').length;
+  const no=data.filter(r=>r.asistencia==='no').length;
+  const dud=data.filter(r=>r.asistencia==='dud').length;
+  const tot=data.length;
+  const known=Object.values(miembros).filter(m=>cu==='all'||m.cuerda===cu);
+  const evCount=ev==='all'?eventos.length:1;
+  const nrTot=Math.max(0, known.length*evCount-tot);
+  const bus=data.filter(r=>r.transporte==='Bus').length;
+  const coche=data.filter(r=>r.transporte==='Coche').length;
+  const noTr=data.filter(r=>!r.transporte).length;
+
+  document.getElementById('view-resumen').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+      <div style="font-family:'Lora',serif;font-size:17px;font-weight:600;">${books[activeBookIdx]?.name||''}</div>
+      <button class="btn btn-sm" onclick="openModal('modal-filter-resumen')">Filtrar</button>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi g"><div class="kpi-lbl">Sí puedo</div><div class="kpi-val">${si}</div><div class="kpi-sub">${tot?Math.round(si/tot*100):0}% resp.</div></div>
+      <div class="kpi r"><div class="kpi-lbl">No puedo</div><div class="kpi-val">${no}</div><div class="kpi-sub">${tot?Math.round(no/tot*100):0}% resp.</div></div>
+      <div class="kpi a"><div class="kpi-lbl">Dudoso</div><div class="kpi-val">${dud}</div></div>
+      <div class="kpi"><div class="kpi-lbl">Sin resp.</div><div class="kpi-val">${nrTot}</div></div>
+    </div>
+    <div class="kpi-grid cols3" style="margin-bottom:20px;">
+      <div class="kpi b"><div class="kpi-lbl">Eventos</div><div class="kpi-val">${eventos.length}</div></div>
+      <div class="kpi"><div class="kpi-lbl">Miembros</div><div class="kpi-val">${Object.keys(miembros).length}</div></div>
+      <div class="kpi"><div class="kpi-lbl">Respuestas</div><div class="kpi-val">${tot}</div></div>
+    </div>
+    <div class="chart-card">
+      <div class="card-title">Asistencia</div>
+      <div class="legend" id="leg-a"></div>
+      <div style="position:relative;height:190px;"><canvas id="cA"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="card-title">Transporte</div>
+      <div class="legend" id="leg-t"></div>
+      <div style="position:relative;height:190px;"><canvas id="cT"></canvas></div>
+    </div>
+    <div class="sec-hdr">
+      <span class="sec-title">Por evento</span>
+      <span class="sec-count">${eventos.length} eventos</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Evento</th><th>Sí</th><th>No</th><th>S/R</th><th>%</th></tr></thead>
+        <tbody>
+          ${eventos.map(ev=>{
+            const r=allRows.filter(x=>x.evento===ev&&(cu==='all'||x.cuerda===cu));
+            const s=r.filter(x=>x.asistencia==='si').length;
+            const n=r.filter(x=>x.asistencia==='no').length;
+            const resp=new Set(r.map(x=>x.key));
+            const kn=Object.values(miembros).filter(m=>cu==='all'||m.cuerda===cu);
+            const nr=kn.filter(m=>!resp.has(m.nombre.toLowerCase().trim())).length;
+            const pct=kn.length?Math.round(s/kn.length*100):0;
+            return `<tr>
+              <td style="font-weight:500;max-width:130px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${ev}</td>
+              <td style="color:var(--green)">${s}</td><td style="color:var(--red)">${n}</td>
+              <td style="color:var(--text3)">${nr}</td>
+              <td><span style="font-size:12px;font-weight:500;color:var(--green)">${pct}%</span></td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+
+  document.getElementById('leg-a').innerHTML =
+    `<span><span class="ldot" style="background:#639922"></span>Sí (${si})</span>
+     <span><span class="ldot" style="background:#E24B4A"></span>No (${no})</span>
+     <span><span class="ldot" style="background:#EF9F27"></span>Dud. (${dud})</span>
+     <span><span class="ldot" style="background:#D3D1C7"></span>S/R (${nrTot})</span>`;
+  document.getElementById('leg-t').innerHTML =
+    `<span><span class="ldot" style="background:#378ADD"></span>Bus (${bus})</span>
+     <span><span class="ldot" style="background:#7F77DD"></span>Coche (${coche})</span>
+     <span><span class="ldot" style="background:#B4B2A9"></span>Sin (${noTr})</span>`;
+
+  if(chartA) chartA.destroy();
+  chartA=new Chart(document.getElementById('cA'),{type:'doughnut',data:{labels:['Sí','No','Dudoso','Sin resp.'],datasets:[{data:[si,no,dud,nrTot],backgroundColor:['#639922','#E24B4A','#EF9F27','#D3D1C7'],borderWidth:0,hoverOffset:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},cutout:'65%'}});
+  if(chartT) chartT.destroy();
+  chartT=new Chart(document.getElementById('cT'),{type:'doughnut',data:{labels:['Bus','Coche','Sin transp.'],datasets:[{data:[bus,coche,noTr],backgroundColor:['#378ADD','#7F77DD','#B4B2A9'],borderWidth:0,hoverOffset:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},cutout:'65%'}});
+}
+
+// ══════════════════════════════════════════════
+//  PARTICIPANTES
+// ══════════════════════════════════════════════
+function renderParticipantes() {
+  document.getElementById('view-participantes').innerHTML = `
+    <input class="search-input" id="bp" placeholder="Buscar nombre..." oninput="filtrarPart()" />
+    <div class="filter-row">
+      <select id="fev-p" onchange="filtrarPart()"><option value="all">Todos los eventos</option></select>
+      <select id="fas-p" onchange="filtrarPart()">
+        <option value="all">Toda asistencia</option>
+        <option value="si">Sí puedo</option><option value="no">No puedo</option><option value="dud">Dudoso</option>
+      </select>
+      <select id="fcuerda-p" onchange="filtrarPart()"><option value="all">Todas las cuerdas</option></select>
+    </div>
+    <div id="part-count" class="sec-count" style="margin-bottom:10px;"></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Nombre</th><th>Cuerda</th><th>Asistencia</th><th>Transp.</th></tr></thead>
+      <tbody id="tp"></tbody>
+    </table></div>
+  `;
+  fillSelects();
+  filtrarPart();
+}
+function filtrarPart() {
+  const buscar=(document.getElementById('bp')?.value||'').toLowerCase();
+  const evF=document.getElementById('fev-p')?.value||'all';
+  const asF=document.getElementById('fas-p')?.value||'all';
+  const cuF=document.getElementById('fcuerda-p')?.value||'all';
+  let rows=allRows;
+  if(evF!=='all') rows=rows.filter(r=>r.evento===evF);
+  if(asF!=='all') rows=rows.filter(r=>r.asistencia===asF);
+  if(cuF!=='all') rows=rows.filter(r=>r.cuerda===cuF);
+  if(buscar) rows=rows.filter(r=>r.nombre.toLowerCase().includes(buscar));
+  const el=document.getElementById('tp'); if(!el) return;
+  document.getElementById('part-count').textContent=`${rows.length} registros`;
+  el.innerHTML=rows.map(r=>`<tr>
+    <td style="font-weight:500">${r.nombre}<div style="font-size:10px;color:var(--text3)">${r.evento}</div></td>
+    <td>${badgeCuerda(r.cuerda)}</td>
+    <td>${badgeAs(r.asistencia)}</td>
+    <td>${badgeTr(r.transporte)}</td>
+  </tr>`).join('')||'<tr><td colspan="4" style="text-align:center;color:var(--text3);padding:20px">Sin resultados</td></tr>';
+}
+
+// ══════════════════════════════════════════════
+//  MIEMBROS
+// ══════════════════════════════════════════════
+function renderMiembros() {
+  document.getElementById('view-miembros').innerHTML = `
+    <input class="search-input" id="bm" placeholder="Buscar miembro..." oninput="filtrarMiembros()" />
+    <div class="filter-row">
+      <select id="fcuerda-m" onchange="filtrarMiembros()"><option value="all">Todas las cuerdas</option></select>
+      <select id="forden-m" onchange="filtrarMiembros()">
+        <option value="nombre">Por nombre</option>
+        <option value="si">Mayor asistencia</option>
+        <option value="no">Mayor ausencia</option>
+        <option value="nr">Más sin respuesta</option>
+      </select>
+    </div>
+    <div id="miem-count" class="sec-count" style="margin-bottom:12px;"></div>
+    <div id="gm"></div>
+  `;
+  fillSelects();
+  filtrarMiembros();
+}
+function filtrarMiembros() {
+  const buscar=(document.getElementById('bm')?.value||'').toLowerCase();
+  const cuF=document.getElementById('fcuerda-m')?.value||'all';
+  const orden=document.getElementById('forden-m')?.value||'nombre';
+  let list=Object.values(miembros).filter(m=>(cuF==='all'||m.cuerda===cuF)&&(!buscar||m.nombre.toLowerCase().includes(buscar)));
+  list.sort((a,b)=>orden==='nombre'?a.nombre.localeCompare(b.nombre,'es'):orden==='si'?b.si-a.si:orden==='no'?b.no-a.no:b.nr-a.nr);
+  const el=document.getElementById('gm'); if(!el) return;
+  document.getElementById('miem-count').textContent=`${list.length} miembros`;
+  el.innerHTML=list.map(m=>{
+    const ini=m.nombre.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
+    const total=m.si+m.no+m.dud+m.nr;
+    const pct=total?Math.round(m.si/total*100):0;
+    const col=CCOLORS[m.cuerda]||'#5F5E5A', bg=CBGS[m.cuerda]||'#F0EDE6';
+    const evRows=Object.entries(m.eventos).map(([ev,a])=>`
+      <div class="ev-row">
+        <span class="ev-row-name">${ev.length>28?ev.slice(0,28)+'…':ev}</span>
+        ${badgeAs(a)}
+      </div>`).join('');
+    return `<div class="mcard">
+      <div class="mhdr">
+        <div class="ava" style="background:${bg};color:${col}">${ini}</div>
+        <div style="min-width:0;">
+          <div class="mname">${m.nombre}</div>
+          <div class="mcuerda-badge">${badgeCuerda(m.cuerda)}</div>
+        </div>
+      </div>
+      <div class="mstats">
+        <div class="ms g"><div class="ms-v">${m.si}</div><div class="ms-l">Asiste</div></div>
+        <div class="ms r"><div class="ms-v">${m.no}</div><div class="ms-l">No asiste</div></div>
+        <div class="ms a"><div class="ms-v">${m.nr}</div><div class="ms-l">Sin resp.</div></div>
+      </div>
+      <div class="pct-bar"><div class="pct-fill" style="width:${pct}%;background:${col}"></div></div>
+      <div style="font-size:11px;color:var(--text3);margin-bottom:8px">${pct}% asistencia · ${total} eventos</div>
+      <div class="ev-list">${evRows}</div>
+    </div>`;
+  }).join('')||'<div style="color:var(--text3);font-size:13px;padding:20px 0">Sin resultados</div>';
+}
+
+// ══════════════════════════════════════════════
+//  CUERDAS
+// ══════════════════════════════════════════════
+function renderCuerdas() {
+  document.getElementById('view-cuerdas').innerHTML = `
+    <div class="filter-row">
+      <select id="fev-c" onchange="filtrarCuerdas()"><option value="all">Todos los eventos</option></select>
+    </div>
+    <div id="cuerdas-cards"></div>
+    <div class="chart-card" style="margin-top:4px;">
+      <div class="card-title">Comparativa por cuerda</div>
+      <div class="legend" id="leg-cu"></div>
+      <div style="position:relative;height:240px;"><canvas id="cCu"></canvas></div>
+    </div>
+  `;
+  fillSelects();
+  filtrarCuerdas();
+}
+function filtrarCuerdas() {
+  const evF=document.getElementById('fev-c')?.value||'all';
+  const rows=getRows(evF,'all');
+  document.getElementById('cuerdas-cards').innerHTML=cuerdas.map(cu=>{
+    const rcu=rows.filter(r=>r.cuerda===cu);
+    const si=rcu.filter(r=>r.asistencia==='si').length;
+    const no=rcu.filter(r=>r.asistencia==='no').length;
+    const dud=rcu.filter(r=>r.asistencia==='dud').length;
+    const tot=rcu.length;
+    const pct=tot?Math.round(si/tot*100):0;
+    const col=CCOLORS[cu]||'#5F5E5A';
+    return `<div class="cuerda-card" style="border-left:3px solid ${col}">
+      <div class="cuerda-name" style="color:${col}">${cu}</div>
+      <div class="cuerda-stat"><span>Sí puedo</span><span style="color:var(--green);font-weight:500">${si}</span></div>
+      <div class="cuerda-stat"><span>No puedo</span><span style="color:var(--red)">${no}</span></div>
+      <div class="cuerda-stat"><span>Dudoso</span><span style="color:var(--amber)">${dud}</span></div>
+      <div class="cuerda-stat"><span>Total respuestas</span><span>${tot}</span></div>
+      <div class="cbar-bg"><div class="cbar-fill" style="width:${pct}%;background:${col}"></div></div>
+      <div style="font-size:11px;color:var(--text3);margin-top:5px">${pct}% asistencia</div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('leg-cu').innerHTML=
+    `<span><span class="ldot" style="background:#639922"></span>Sí</span>
+     <span><span class="ldot" style="background:#E24B4A"></span>No</span>
+     <span><span class="ldot" style="background:#EF9F27"></span>Dudoso</span>`;
+  if(chartCu) chartCu.destroy();
+  chartCu=new Chart(document.getElementById('cCu'),{
+    type:'bar',
+    data:{labels:cuerdas,datasets:[
+      {label:'Sí',data:cuerdas.map(cu=>rows.filter(r=>r.cuerda===cu&&r.asistencia==='si').length),backgroundColor:'#639922',borderRadius:4},
+      {label:'No',data:cuerdas.map(cu=>rows.filter(r=>r.cuerda===cu&&r.asistencia==='no').length),backgroundColor:'#E24B4A',borderRadius:4},
+      {label:'Dud',data:cuerdas.map(cu=>rows.filter(r=>r.cuerda===cu&&r.asistencia==='dud').length),backgroundColor:'#EF9F27',borderRadius:4}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{grid:{color:'rgba(128,128,128,.1)'},ticks:{stepSize:1}}},barPercentage:.65}
+  });
+}
+
+// ══════════════════════════════════════════════
+//  PWA — SERVICE WORKER
+// ══════════════════════════════════════════════
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(e => console.log('SW:', e));
+  });
+}
+
+// ══════════════════════════════════════════════
+//  BANNER DE INSTALACIÓN (Android/Chrome)
+// ══════════════════════════════════════════════
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  const banner = document.getElementById('install-banner');
+  if (banner) banner.style.display = 'flex';
+});
+
+// ══════════════════════════════════════════════
+//  INICIO
+// ══════════════════════════════════════════════
+loadConfig();
+if (!API_KEY || !books.length) {
+  showSetup();
+} else {
+  init();
+}
+</script>
+</body>
+</html>
